@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sh_history">销售记录</string>
+    <string name="sh_reports">报表</string>
+    <string name="sh_reports_pending">销售报表将在后续更新中提供。</string>
+    <string name="sh_empty">暂无销售记录。</string>
+    <string name="sh_transactions">交易笔数</string>
+    <string name="sh_books">已售图书数量</string>
+    <string name="sh_revenue">销售总额</string>
+    <string name="sh_day_count">%1$d 笔交易</string>
+    <string name="sh_details">销售详情</string>
+    <string name="sh_sale_id">销售编号</string>
+    <string name="sh_sale_date">销售日期</string>
+    <string name="sh_purchase_info">采购信息</string>
+    <string name="sh_purchase_currency">采购币种</string>
+    <string name="sh_sale_info">销售信息</string>
+    <string name="sh_sale_currency">销售币种</string>
+    <string name="sh_recorded_rate">交易时汇率</string>
+    <string name="sh_no_rate">未记录</string>
+    <string name="sh_rate_value">1 美元 = %1$s 人民币</string>
+    <string name="sh_cancelled">已取消</string>
+    <string name="sh_zero_quantity">净销售数量为零</string>
+    <string name="sh_adjusted">已调整</string>
+    <string name="sh_status">状态</string>
+    <string name="sh_original_info">原始销售信息</string>
+    <string name="sh_original_qty">原始数量</string>
+    <string name="sh_original_price">原始单价</string>
+    <string name="sh_original_revenue">原始销售额</string>
+    <string name="sh_adjustments">调整次数</string>
+    <string name="sh_not_found">未找到销售记录。</string>
+    <string name="sh_error">无法加载销售记录。</string>
+</resources>

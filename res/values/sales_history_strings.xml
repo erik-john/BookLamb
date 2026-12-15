@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sh_history">History</string>
+    <string name="sh_reports">Reports</string>
+    <string name="sh_reports_pending">Sales reports will be available in a later update.</string>
+    <string name="sh_empty">No sales transactions.</string>
+    <string name="sh_transactions">Transactions</string>
+    <string name="sh_books">Sold books</string>
+    <string name="sh_revenue">Total sales revenue</string>
+    <string name="sh_day_count">%1$d transactions</string>
+    <string name="sh_details">Sale Details</string>
+    <string name="sh_sale_id">Sale ID</string>
+    <string name="sh_sale_date">Sale date</string>
+    <string name="sh_purchase_info">Purchase information</string>
+    <string name="sh_purchase_currency">Purchase currency</string>
+    <string name="sh_sale_info">Sales information</string>
+    <string name="sh_sale_currency">Sale currency</string>
+    <string name="sh_recorded_rate">Recorded exchange rate</string>
+    <string name="sh_no_rate">Not recorded</string>
+    <string name="sh_rate_value">1 USD = %1$s RMB</string>
+    <string name="sh_cancelled">Cancelled</string>
+    <string name="sh_zero_quantity">No net sales quantity</string>
+    <string name="sh_adjusted">Adjusted</string>
+    <string name="sh_status">Status</string>
+    <string name="sh_original_info">Original sale information</string>
+    <string name="sh_original_qty">Original quantity</string>
+    <string name="sh_original_price">Original unit price</string>
+    <string name="sh_original_revenue">Original revenue</string>
+    <string name="sh_adjustments">Adjustments</string>
+    <string name="sh_not_found">Sale record not found.</string>
+    <string name="sh_error">Unable to load sales history.</string>
+</resources>

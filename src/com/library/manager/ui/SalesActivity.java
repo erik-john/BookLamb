@@ -1,19 +1,357 @@
 package com.library.manager.ui;
 
-import android.app.Activity;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
+import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
 import com.library.manager.R;
+import com.library.manager.service.SalesHistoryStore;
+import com.library.manager.service.SalesHistoryStore.Transaction;
+import com.library.manager.service.SalesHistoryStore.Summary;
+import com.library.manager.util.AvatarHelper;
+import com.library.manager.util.MoneyUtils;
+import com.library.manager.util.UiUtils;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+/** Read-only sales history. Reports and filters are reserved for later steps. */
 public class SalesActivity extends LocalizedActivity {
+    private SalesHistoryStore store;
+    private LinearLayout root;
+    private ListView list;
+    private boolean detail, reports;
+    private long selectedId;
+    private int listPosition, listOffset;
+    private static final int BLUE = 0xff347bb5, GREEN = 0xff27694f;
+    private static final int MUTED = 0xff667085, WHITE = 0xffffffff;
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        setTitle(R.string.sales);
-        setContentView(R.layout.activity_placeholder);
-        findViewById(R.id.back).setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                finish();
+        try {
+            store = new SalesHistoryStore(this);
+            if (state != null) {
+                listPosition = state.getInt("sales_position", 0);
+                listOffset = state.getInt("sales_offset", 0);
+                selectedId = state.getLong("sales_selected", 0);
+                reports = state.getBoolean("sales_reports", false);
+            }
+            if (selectedId != 0 && showDetail(selectedId)) return;
+            showPage(reports);
+        } catch (Exception e) {
+            showError(e);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        rememberPosition();
+        state.putInt("sales_position", listPosition);
+        state.putInt("sales_offset", listOffset);
+        state.putLong("sales_selected", selectedId);
+        state.putBoolean("sales_reports", reports);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override public void onBackPressed() {
+        if (detail) showPage(false);
+        else if (reports) showPage(false);
+        else super.onBackPressed();
+    }
+
+    private void rememberPosition() {
+        if (list != null && list.getChildCount() > 0) {
+            listPosition = list.getFirstVisiblePosition();
+            listOffset = list.getChildAt(0).getTop();
+        }
+    }
+
+    private int dp(int n) { return UiUtils.dp(this, n); }
+    private TextView text(String s, int sp) { return UiUtils.text(this, s, sp); }
+    private LinearLayout row() { return UiUtils.row(this); }
+    private LinearLayout column() { return UiUtils.column(this); }
+    private void weight(LinearLayout r, View v) { UiUtils.addWeighted(r, v); }
+    private void space(LinearLayout r, int n) { UiUtils.space(this, r, n); }
+    private TextView bold(String s, int sp, int color) {
+        TextView v = text(s, sp);
+        v.setTypeface(null, Typeface.BOLD);
+        v.setTextColor(color);
+        return v;
+    }
+    private TextView muted(String s, int sp) {
+        TextView v = text(s, sp);
+        v.setTextColor(MUTED);
+        return v;
+    }
+    private String amount(BigInteger minor, String currency) {
+        return MoneyUtils.symbol(currency) + new BigDecimal(minor, 2).toPlainString();
+    }
+
+    private void base(int title) {
+        list = null;
+        setTitle(title);
+        root = column();
+        root.setBackgroundColor(UiUtils.BACKGROUND_COLOR);
+        root.setPadding(dp(6), dp(6), dp(6), dp(6));
+        setContentView(root);
+        LinearLayout header = row();
+        ImageButton back = UiUtils.icon(this, R.drawable.ic_back_arrow,
+                R.drawable.settings_back_circle, R.string.back);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { onBackPressed(); }
+        });
+        header.addView(back);
+        weight(header, text("  " + getString(title), 20));
+        root.addView(header);
+        space(root, 8);
+    }
+
+    private Button tab(int label, final boolean isReports) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setMinHeight(dp(48));
+        b.setTextColor(reports == isReports ? WHITE : UiUtils.TEXT_COLOR);
+        b.setBackgroundColor(reports == isReports ? BLUE : 0xffdfe5eb);
+        b.setSelected(reports == isReports);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (reports != isReports) {
+                    rememberPosition();
+                    showPage(isReports);
+                }
             }
         });
+        return b;
+    }
+
+    private void showPage(boolean showReports) {
+        try {
+            detail = false;
+            selectedId = 0;
+            reports = showReports;
+            base(R.string.sales);
+            LinearLayout tabs = row();
+            weight(tabs, tab(R.string.sh_history, false));
+            weight(tabs, tab(R.string.sh_reports, true));
+            root.addView(tabs);
+            space(root, 8);
+            if (reports) {
+                TextView pending = muted(getString(R.string.sh_reports_pending), 16);
+                pending.setPadding(dp(8), dp(16), dp(8), dp(8));
+                root.addView(pending);
+                return;
+            }
+            final List<Transaction> items = store.list();
+            root.addView(summary(new Summary(items)));
+            space(root, 6);
+            if (items.isEmpty()) {
+                TextView empty = muted(getString(R.string.sh_empty), 16);
+                empty.setPadding(dp(8), dp(16), dp(8), dp(8));
+                root.addView(empty);
+                return;
+            }
+            list = new ListView(this);
+            list.setDivider(null);
+            list.setItemsCanFocus(false);
+            list.setDrawSelectorOnTop(false);
+            list.setAdapter(new HistoryAdapter(items));
+            list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+                @Override public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                    rememberPosition();
+                    try {
+                        if (!showDetail(items.get(position).id)) showPage(false);
+                    } catch (Exception e) { showError(e); }
+                }
+            });
+            root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+            list.setSelectionFromTop(Math.min(listPosition, items.size()-1), listOffset);
+        } catch (Exception e) { showError(e); }
+    }
+
+    private LinearLayout metric(int label, String value, int color) {
+        LinearLayout result = column();
+        result.addView(muted(getString(label), 13));
+        result.addView(bold(value, 20, color));
+        return result;
+    }
+
+    private LinearLayout summary(Summary s) {
+        LinearLayout panel = column();
+        panel.setBackgroundColor(0xffe1e8ef);
+        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        LinearLayout counts = row();
+        weight(counts, metric(R.string.sh_transactions, Integer.toString(s.transactions), UiUtils.TEXT_COLOR));
+        weight(counts, metric(R.string.sh_books, s.books.toString(), UiUtils.TEXT_COLOR));
+        panel.addView(counts);
+        space(panel, 5);
+        panel.addView(bold(getString(R.string.sh_revenue), 14, UiUtils.TEXT_COLOR));
+        LinearLayout totals = row();
+        weight(totals, bold("USD  " + amount(s.usd, "USD"), 18, GREEN));
+        weight(totals, bold("RMB  " + amount(s.rmb, "RMB"), 18, GREEN));
+        panel.addView(totals);
+        return panel;
+    }
+
+    private LinearLayout supplier(Transaction t) {
+        LinearLayout r = row();
+        r.addView(AvatarHelper.create(this, t.supplierId, t.supplier, 24, 13, 6));
+        weight(r, text(t.supplier, 14));
+        return r;
+    }
+
+    private String status(Transaction t) {
+        if (t.cancelled) return getString(R.string.sh_cancelled);
+        if (t.netQuantity == 0) return getString(R.string.sh_zero_quantity);
+        if (t.adjustmentCount > 0) return getString(R.string.sh_adjusted);
+        return "";
+    }
+
+    /** A row uses the native ListView click handler; its card mirrors the row state. */
+    private StateListDrawable historyCardBackground() {
+        StateListDrawable background = new StateListDrawable();
+        background.addState(new int[] { android.R.attr.state_pressed },
+                new ColorDrawable(0xffdceaf6));
+        background.addState(new int[] { android.R.attr.state_focused },
+                new ColorDrawable(0xffe1e8ef));
+        background.addState(new int[] {}, new ColorDrawable(WHITE));
+        return background;
+    }
+
+    private final class HistoryAdapter extends BaseAdapter {
+        private final List<Transaction> items;
+        private final Map<String, Integer> counts = new HashMap<String, Integer>();
+        HistoryAdapter(List<Transaction> items) {
+            this.items = items;
+            for (Transaction t : items) {
+                Integer n = counts.get(t.saleDate);
+                counts.put(t.saleDate, n == null ? 1 : n + 1);
+            }
+        }
+        @Override public int getCount() { return items.size(); }
+        @Override public Transaction getItem(int position) { return items.get(position); }
+        @Override public long getItemId(int position) { return getItem(position).id; }
+        @Override public boolean hasStableIds() { return true; }
+        @Override public View getView(int position, View convertView, ViewGroup parent) {
+            Transaction t = getItem(position);
+            LinearLayout item = convertView instanceof LinearLayout
+                    ? (LinearLayout) convertView : column();
+            item.removeAllViews();
+            if (position == 0 || !t.saleDate.equals(getItem(position-1).saleDate)) {
+                LinearLayout date = row();
+                date.setPadding(dp(5), dp(8), dp(5), dp(4));
+                weight(date, bold(t.saleDate, 14, UiUtils.TEXT_COLOR));
+                date.addView(muted(getString(R.string.sh_day_count, counts.get(t.saleDate)), 13));
+                item.addView(date);
+            }
+            LinearLayout card = column();
+            card.setDuplicateParentStateEnabled(true);
+            card.setBackgroundDrawable(historyCardBackground());
+            card.setPadding(dp(8), dp(7), dp(8), dp(7));
+            LinearLayout top = row();
+            weight(top, bold(t.title, 17, UiUtils.TEXT_COLOR));
+            TextView arrow = bold("›", 32, BLUE);
+            arrow.setGravity(Gravity.CENTER);
+            arrow.setIncludeFontPadding(false);
+            arrow.setMinWidth(dp(36));
+            top.addView(arrow);
+            card.addView(top);
+            LinearLayout middle = supplier(t);
+            TextView quantityPrice = text(t.netQuantity + " × "
+                    + MoneyUtils.format(t.effectivePrice, t.currency), 14);
+            quantityPrice.setGravity(Gravity.RIGHT);
+            middle.addView(quantityPrice);
+            card.addView(middle);
+            LinearLayout bottom = row();
+            String note = t.purchaseCurrency + " → " + t.currency;
+            if (status(t).length() > 0) note += " · " + status(t);
+            weight(bottom, muted(note, 13));
+            bottom.addView(bold(MoneyUtils.format(t.revenue, t.currency), 16, GREEN));
+            card.addView(bottom);
+            item.addView(card);
+            space(item, 3);
+            return item;
+        }
+    }
+
+    private LinearLayout section(LinearLayout parent, int title) {
+        if (title != 0) {
+            space(parent, 12);
+            parent.addView(bold(getString(title), 15, UiUtils.TEXT_COLOR));
+            space(parent, 4);
+        }
+        LinearLayout panel = column();
+        panel.setBackgroundColor(WHITE);
+        panel.setPadding(dp(10), dp(8), dp(10), dp(8));
+        parent.addView(panel);
+        return panel;
+    }
+
+    private void line(LinearLayout panel, int label, String value, boolean emphasize) {
+        LinearLayout r = row();
+        r.setPadding(0, dp(4), 0, dp(4));
+        weight(r, muted(getString(label), 14));
+        TextView v = emphasize ? bold(value, 18, GREEN) : text(value, 15);
+        v.setGravity(Gravity.RIGHT);
+        weight(r, v);
+        panel.addView(r);
+    }
+
+    private boolean showDetail(long id) {
+        Transaction t = store.find(id);
+        if (t == null) {
+            Toast.makeText(this, R.string.sh_not_found, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        detail = true;
+        reports = false;
+        selectedId = id;
+        base(R.string.sh_details);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout body = column();
+        LinearLayout identity = section(body, 0);
+        identity.addView(bold(t.title, 22, UiUtils.TEXT_COLOR));
+        identity.addView(supplier(t));
+        line(identity, R.string.sh_sale_id, Long.toString(t.id), false);
+        line(identity, R.string.sh_sale_date, t.saleDate, false);
+        if (status(t).length() > 0) line(identity, R.string.sh_status, status(t), false);
+        LinearLayout purchase = section(body, R.string.sh_purchase_info);
+        line(purchase, R.string.p_date, t.purchaseDate, false);
+        line(purchase, R.string.inv_purchase_price, MoneyUtils.format(t.cost, t.purchaseCurrency), false);
+        line(purchase, R.string.sh_purchase_currency, t.purchaseCurrency, false);
+        LinearLayout sale = section(body, R.string.sh_sale_info);
+        line(sale, R.string.sh_books, Long.toString(t.netQuantity), false);
+        line(sale, R.string.inv_sale_price, MoneyUtils.format(t.effectivePrice, t.currency), false);
+        line(sale, R.string.sh_sale_currency, t.currency, false);
+        line(sale, R.string.sh_recorded_rate, t.rateScaled == null
+                ? getString(R.string.sh_no_rate) : getString(R.string.sh_rate_value, MoneyUtils.formatRate(t.rateScaled)), false);
+        line(sale, R.string.sh_revenue, MoneyUtils.format(t.revenue, t.currency), true);
+        if (t.adjustmentCount > 0) {
+            LinearLayout original = section(body, R.string.sh_original_info);
+            line(original, R.string.sh_original_qty, Long.toString(t.originalQuantity), false);
+            line(original, R.string.sh_original_price, MoneyUtils.format(t.originalPrice, t.currency), false);
+            line(original, R.string.sh_original_revenue, amount(BigInteger.valueOf(t.originalPrice)
+                    .multiply(BigInteger.valueOf(t.originalQuantity)), t.currency), false);
+            line(original, R.string.sh_adjustments, Long.toString(t.adjustmentCount), false);
+        }
+        scroll.addView(body);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        return true;
+    }
+
+    private void showError(Exception e) {
+        Log.e("LibraryManager", "Sales history could not be loaded", e);
+        detail = false;
+        selectedId = 0;
+        reports = false;
+        base(R.string.sales);
+        TextView error = text(getString(R.string.sh_error), 16);
+        error.setPadding(dp(8), dp(16), dp(8), dp(8));
+        root.addView(error);
     }
 }
