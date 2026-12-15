@@ -1,4 +1,7 @@
 package com.library.manager.service;
+import com.library.manager.util.MoneyUtils;
+import com.library.manager.util.DateUtils;
+
 
 /** Shared input and arithmetic checks, independent of Android. */
 public final class PurchaseValidation {
@@ -39,7 +42,7 @@ public final class PurchaseValidation {
         String value = text.trim();
         require(value.matches("(?:[0-9]+(?:\\.[0-9]{0,2})?|\\.[0-9]{1,2})"), Reason.PRICE);
         try {
-            long p = new java.math.BigDecimal(value).movePointRight(2).longValueExact();
+            long p = MoneyUtils.parseMinorUnits(value);
             require(p > 0, Reason.PRICE);
             return p;
         } catch (ArithmeticException e) {
@@ -64,7 +67,7 @@ public final class PurchaseValidation {
     }
 
     public static void dateRange(String from, String to) {
-        require(from != null && to != null && from.compareTo(to) <= 0, Reason.DATE_RANGE);
+        require(DateUtils.isOrderedRange(from, to), Reason.DATE_RANGE);
     }
 
     public static boolean containsHan(String value) {

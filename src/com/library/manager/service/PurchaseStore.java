@@ -1,4 +1,6 @@
 package com.library.manager.service;
+import com.library.manager.util.DateUtils;
+
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -6,9 +8,6 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import com.library.manager.db.DatabaseHelper;
 import java.io.IOException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 import static com.library.manager.service.PurchaseValidation.*;
 
 public final class PurchaseStore {
@@ -19,7 +18,7 @@ public final class PurchaseStore {
     }
 
     public static String today() {
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        return DateUtils.today();
     }
 
     public Cursor suppliers() { return suppliers(0); }
