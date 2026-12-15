@@ -52,8 +52,14 @@ public final class SalesHistoryStore {
     }
 
     public List<Transaction> list() {
+        return list(null);
+    }
+
+    public List<Transaction> list(SalesHistoryFilter filter) {
         List<Transaction> result = new ArrayList<Transaction>();
-        Cursor c = db.rawQuery(SELECT + " ORDER BY h.sale_date DESC,h.sale_id DESC", null);
+        String where = filter == null ? "" : filter.whereClause();
+        Cursor c = db.rawQuery(SELECT + where + " ORDER BY h.sale_date DESC,h.sale_id DESC",
+                filter == null ? null : filter.arguments());
         try {
             while (c.moveToNext()) result.add(new Transaction(c));
         } finally {
@@ -69,6 +75,24 @@ public final class SalesHistoryStore {
         } finally {
             c.close();
         }
+    }
+
+    /** Event-date report; include prior events for exact rounded-cost reconciliation. */
+    public SalesReport report(SalesHistoryFilter filter) {
+        SalesReport report = new SalesReport(filter.from, filter.to);
+        String sql = "SELECT h.sale_id,h.event_date,h.event_type,h.quantity_delta,h.amount_delta,"
+                + "h.purchase_unit_cost,h.purchase_currency,h.currency,e.rate_scaled"
+                + " FROM v_sales_events h LEFT JOIN exchange_rates e ON e.exchange_rate_id=h.exchange_rate_id"
+                + filter.reportWhereClause() + " ORDER BY h.sale_id,h.event_date";
+        Cursor c = db.rawQuery(sql, filter.reportArguments());
+        try {
+            while (c.moveToNext()) {
+                report.addEvent(c.getLong(0), c.getString(1), "SALE".equals(c.getString(2)),
+                        c.getLong(3), c.getLong(4), c.getLong(5), c.getString(6), c.getString(7),
+                        c.isNull(8) ? null : Long.valueOf(c.getLong(8)));
+            }
+        } finally { c.close(); }
+        return report;
     }
 
     /** Use exact, unbounded sums rather than SQLite SUM of monetary integers. */

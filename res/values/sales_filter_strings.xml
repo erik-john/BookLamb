@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sf_daily">Daily</string>
+    <string name="sf_monthly">Monthly</string>
+    <string name="sf_range">Date range</string>
+    <string name="sf_date">Date: %1$s</string>
+    <string name="sf_month">Month: %1$s</string>
+    <string name="sf_from">From: %1$s</string>
+    <string name="sf_to">To: %1$s</string>
+    <string name="sf_search">Search books or suppliers</string>
+    <string name="sf_all">All</string>
+    <string name="sf_usd_usd">USD-USD</string>
+    <string name="sf_rmb_rmb">RMB-RMB</string>
+    <string name="sf_merged">Merged</string>
+    <string name="sf_invalid_range">Start date must not be later than end date.</string>
+    <string name="sf_year_label">Year</string>
+    <string name="sf_month_label">Month</string>
+    <string name="sf_choose_month">Select month</string>
+    <string name="sf_empty">No sales match the selected filters.</string>
+    <string name="sf_period">Period</string>
+    <string name="sf_choose_date">Select date</string>
+</resources>

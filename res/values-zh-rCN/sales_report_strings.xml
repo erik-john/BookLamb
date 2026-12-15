@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sr_net_books">净销售图书数量</string>
+    <string name="sr_financial_summary">财务汇总</string>
+    <string name="sr_item">项目</string>
+    <string name="sr_revenue">销售收入</string>
+    <string name="sr_cost">采购成本</string>
+    <string name="sr_gross_profit">毛利润</string>
+    <string name="sr_margin">毛利率</string>
+    <string name="sr_event_note">报表按销售及调整发生日期统计。成本按交易时汇率折算为销售币种。交易笔数仅统计原始销售。</string>
+    <string name="sr_daily_reports">每日报表</string>
+    <string name="sr_empty">没有符合筛选条件的销售或调整记录。</string>
+    <string name="sr_day_books">%1$s 本</string>
+    <string name="sr_day_transactions">%1$s 笔原始销售</string>
+    <string name="sr_usd_profit">美元毛利润</string>
+    <string name="sr_rmb_profit">人民币毛利润</string>
+    <string name="sr_profit_info">利润信息</string>
+    <string name="sr_original_cost">原币采购成本</string>
+    <string name="sr_converted_cost">折算采购成本</string>
+</resources>

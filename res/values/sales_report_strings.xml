@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sr_net_books">Net sold books</string>
+    <string name="sr_financial_summary">Financial summary</string>
+    <string name="sr_item">Item</string>
+    <string name="sr_revenue">Sales revenue</string>
+    <string name="sr_cost">Purchase cost</string>
+    <string name="sr_gross_profit">Gross profit</string>
+    <string name="sr_margin">Profit margin</string>
+    <string name="sr_event_note">Reports use sale and adjustment dates. Costs are shown in the sale currency at the recorded rate. Transactions count original sales only.</string>
+    <string name="sr_daily_reports">Daily reports</string>
+    <string name="sr_empty">No sales or adjustments match the selected filters.</string>
+    <string name="sr_day_books">%1$s books</string>
+    <string name="sr_day_transactions">%1$s original sales</string>
+    <string name="sr_usd_profit">USD profit</string>
+    <string name="sr_rmb_profit">RMB profit</string>
+    <string name="sr_profit_info">Profit information</string>
+    <string name="sr_original_cost">Original purchase cost</string>
+    <string name="sr_converted_cost">Converted purchase cost</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sf_daily">每日</string>
+    <string name="sf_monthly">每月</string>
+    <string name="sf_range">日期范围</string>
+    <string name="sf_date">日期：%1$s</string>
+    <string name="sf_month">月份：%1$s</string>
+    <string name="sf_from">开始：%1$s</string>
+    <string name="sf_to">结束：%1$s</string>
+    <string name="sf_search">搜索书名或供应商</string>
+    <string name="sf_all">全部</string>
+    <string name="sf_usd_usd">USD-USD</string>
+    <string name="sf_rmb_rmb">RMB-RMB</string>
+    <string name="sf_merged">混合</string>
+    <string name="sf_invalid_range">开始日期不能晚于结束日期。</string>
+    <string name="sf_year_label">年份</string>
+    <string name="sf_month_label">月份</string>
+    <string name="sf_choose_month">选择月份</string>
+    <string name="sf_empty">没有符合筛选条件的销售记录。</string>
+    <string name="sf_period">期间</string>
+    <string name="sf_choose_date">选择日期</string>
+</resources>

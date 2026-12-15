@@ -1,5 +1,7 @@
 package com.library.manager.ui;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -8,36 +10,71 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.text.InputType;
+import android.content.Context;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.view.KeyEvent;
 import android.widget.*;
 import com.library.manager.R;
 import com.library.manager.service.SalesHistoryStore;
+import com.library.manager.service.SalesHistoryFilter;
+import com.library.manager.service.SalesReport;
 import com.library.manager.service.SalesHistoryStore.Transaction;
 import com.library.manager.service.SalesHistoryStore.Summary;
 import com.library.manager.util.AvatarHelper;
+import com.library.manager.util.DateUtils;
 import com.library.manager.util.MoneyUtils;
 import com.library.manager.util.UiUtils;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.HashMap;
+import java.text.DateFormatSymbols;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
 
-/** Read-only sales history. Reports and filters are reserved for later steps. */
+/** Read-only sales history and event-date financial reports. */
 public class SalesActivity extends LocalizedActivity {
     private SalesHistoryStore store;
     private LinearLayout root;
     private ListView list;
     private boolean detail, reports;
     private long selectedId;
+    private LinearLayout results;
+    private int period = SalesHistoryFilter.DAILY, currency = SalesHistoryFilter.ALL;
+    private String day, rangeFrom, rangeTo, search = "";
+    private int monthYear, monthIndex;
     private int listPosition, listOffset;
-    private static final int BLUE = 0xff347bb5, GREEN = 0xff27694f;
+    private static final int BLUE = 0xff347bb5, GREEN = 0xff27694f, RED = 0xffb33434;
     private static final int MUTED = 0xff667085, WHITE = 0xffffffff;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         try {
             store = new SalesHistoryStore(this);
+            Calendar now = Calendar.getInstance();
+            day = DateUtils.fromDatePicker(now.get(Calendar.YEAR), now.get(Calendar.MONTH),
+                    now.get(Calendar.DAY_OF_MONTH));
+            monthYear = now.get(Calendar.YEAR);
+            monthIndex = now.get(Calendar.MONTH);
+            Calendar start = (Calendar) now.clone();
+            start.add(Calendar.DAY_OF_MONTH, -30);
+            rangeFrom = DateUtils.fromDatePicker(start.get(Calendar.YEAR), start.get(Calendar.MONTH),
+                    start.get(Calendar.DAY_OF_MONTH));
+            rangeTo = day;
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             if (state != null) {
+                period = state.getInt("filter_period", period);
+                currency = state.getInt("filter_currency", currency);
+                day = state.getString("filter_day", day);
+                rangeFrom = state.getString("filter_from", rangeFrom);
+                rangeTo = state.getString("filter_to", rangeTo);
+                search = state.getString("filter_search", search);
+                monthYear = state.getInt("filter_year", monthYear);
+                monthIndex = state.getInt("filter_month", monthIndex);
                 listPosition = state.getInt("sales_position", 0);
                 listOffset = state.getInt("sales_offset", 0);
                 selectedId = state.getLong("sales_selected", 0);
@@ -56,12 +93,20 @@ public class SalesActivity extends LocalizedActivity {
         state.putInt("sales_offset", listOffset);
         state.putLong("sales_selected", selectedId);
         state.putBoolean("sales_reports", reports);
+        state.putInt("filter_period", period);
+        state.putInt("filter_currency", currency);
+        state.putString("filter_day", day);
+        state.putString("filter_from", rangeFrom);
+        state.putString("filter_to", rangeTo);
+        state.putString("filter_search", search);
+        state.putInt("filter_year", monthYear);
+        state.putInt("filter_month", monthIndex);
         super.onSaveInstanceState(state);
     }
 
     @Override public void onBackPressed() {
         if (detail) showPage(false);
-        else if (reports) showPage(false);
+        else if (reports) { resetPosition(); showPage(false); }
         else super.onBackPressed();
     }
 
@@ -95,11 +140,14 @@ public class SalesActivity extends LocalizedActivity {
 
     private void base(int title) {
         list = null;
+        results = null;
         setTitle(title);
         root = column();
         root.setBackgroundColor(UiUtils.BACKGROUND_COLOR);
         root.setPadding(dp(6), dp(6), dp(6), dp(6));
+        root.setFocusableInTouchMode(true);
         setContentView(root);
+        root.requestFocus();
         LinearLayout header = row();
         ImageButton back = UiUtils.icon(this, R.drawable.ic_back_arrow,
                 R.drawable.settings_back_circle, R.string.back);
@@ -122,7 +170,7 @@ public class SalesActivity extends LocalizedActivity {
         b.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (reports != isReports) {
-                    rememberPosition();
+                    resetPosition();
                     showPage(isReports);
                 }
             }
@@ -141,19 +189,222 @@ public class SalesActivity extends LocalizedActivity {
             weight(tabs, tab(R.string.sh_reports, true));
             root.addView(tabs);
             space(root, 8);
+            addFilters();
+            results = column();
+            root.addView(results, new LinearLayout.LayoutParams(-1, 0, 1));
+            refreshResults();
+        } catch (Exception e) { showError(e); }
+    }
+
+    private SalesHistoryFilter currentFilter() {
+        String from = day, to = day;
+        if (period == SalesHistoryFilter.MONTHLY) {
+            from = SalesHistoryFilter.monthStart(monthYear, monthIndex);
+            to = SalesHistoryFilter.monthEnd(monthYear, monthIndex);
+        } else if (period == SalesHistoryFilter.RANGE) {
+            from = rangeFrom;
+            to = rangeTo;
+        }
+        return new SalesHistoryFilter(from, to, search, currency);
+    }
+
+    private void resetPosition() {
+        listPosition = 0;
+        listOffset = 0;
+    }
+
+    private Button filterButton(String label, boolean selected) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(13);
+        b.setMinHeight(dp(44));
+        b.setMinimumHeight(dp(44));
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(dp(3), 0, dp(3), 0);
+        b.setTextColor(selected ? WHITE : UiUtils.TEXT_COLOR);
+        b.setBackgroundColor(selected ? BLUE : 0xffdfe5eb);
+        b.setSelected(selected);
+        return b;
+    }
+
+    private void addFilters() {
+        LinearLayout dates = row();
+        Spinner modes = new Spinner(this);
+        String[] labels = {getString(R.string.sf_daily), getString(R.string.sf_monthly), getString(R.string.sf_range)};
+        ArrayAdapter<String> modeAdapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, labels);
+        modeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        modes.setAdapter(modeAdapter);
+        modes.setSelection(period);
+        modes.setContentDescription(getString(R.string.sf_period));
+        modes.setMinimumHeight(dp(44));
+        weight(dates, modes);
+        modes.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position != period) {
+                    period = position;
+                    resetPosition();
+                    showPage(reports);
+                }
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        if (period == SalesHistoryFilter.DAILY) {
+            Button b = filterButton(getString(R.string.sf_date, day), false);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { pickDate(0); }
+            });
+            weight(dates, b);
+        } else if (period == SalesHistoryFilter.MONTHLY) {
+            Button b = filterButton(getString(R.string.sf_month, SalesHistoryFilter.monthStart(monthYear, monthIndex).substring(0, 7)), false);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { pickMonth(); }
+            });
+            weight(dates, b);
+        } else {
+            root.addView(dates);
+            dates = row();
+            Button from = filterButton(getString(R.string.sf_from, rangeFrom), false);
+            Button to = filterButton(getString(R.string.sf_to, rangeTo), false);
+            from.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { pickDate(1); }
+            });
+            to.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { pickDate(2); }
+            });
+            weight(dates, from);
+            weight(dates, to);
+        }
+        root.addView(dates);
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setTextSize(15);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView view, int actionId, KeyEvent event) {
+                if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
+                InputMethodManager keyboard = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (keyboard != null) keyboard.hideSoftInputFromWindow(view.getWindowToken(), 0);
+                root.requestFocus();
+                return true;
+            }
+        });
+        input.setHint(R.string.sf_search);
+        input.setText(search);
+        root.addView(input);
+        LinearLayout currencies = row();
+        int[] currencyLabels = {R.string.sf_all, R.string.sf_usd_usd, R.string.sf_rmb_rmb, R.string.sf_merged};
+        for (int i = 0; i < currencyLabels.length; i++) {
+            final int index = i;
+            Button b = filterButton(getString(currencyLabels[i]), currency == i);
+            b.setContentDescription(getString(currencyLabels[i]));
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (currency != index) {
+                        currency = index;
+                        resetPosition();
+                        showPage(reports);
+                    }
+                }
+            });
+            weight(currencies, b);
+        }
+        root.addView(currencies);
+        space(root, 4);
+        input.addTextChangedListener(UiUtils.watcher(new Runnable() {
+            @Override public void run() {
+                search = input.getText().toString();
+                resetPosition();
+                refreshResults();
+            }
+        }));
+    }
+
+    /** Which: 0 = daily date, 1 = range start, 2 = range end. */
+    private void pickDate(final int which) {
+        String value = which == 0 ? day : which == 1 ? rangeFrom : rangeTo;
+        String[] parts = value.split("-");
+        final DatePicker picker = new DatePicker(this);
+        picker.init(Integer.parseInt(parts[0]), Integer.parseInt(parts[1])-1,
+                Integer.parseInt(parts[2]), null);
+        // Explicit positive button avoids old Android DatePickerDialog callbacks on cancel.
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(picker);
+        new AlertDialog.Builder(this).setTitle(R.string.sf_choose_date).setView(scroll)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface dialog, int button) {
+                        picker.clearFocus();
+                        String chosen = DateUtils.fromDatePicker(picker.getYear(), picker.getMonth(), picker.getDayOfMonth());
+                        if ((which == 1 && !DateUtils.isOrderedRange(chosen, rangeTo))
+                                || (which == 2 && !DateUtils.isOrderedRange(rangeFrom, chosen))) {
+                            Toast.makeText(SalesActivity.this, R.string.sf_invalid_range, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        if (which == 0) day = chosen;
+                        else if (which == 1) rangeFrom = chosen;
+                        else rangeTo = chosen;
+                        resetPosition();
+                        showPage(reports);
+                    }
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void pickMonth() {
+        LinearLayout panel = row();
+        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        final NumberPicker year = new NumberPicker(this);
+        year.setMinValue(Math.min(1900, monthYear));
+        year.setMaxValue(Math.max(2100, monthYear));
+        year.setValue(monthYear);
+        year.setWrapSelectorWheel(false);
+        final NumberPicker month = new NumberPicker(this);
+        month.setMinValue(1);
+        month.setMaxValue(12);
+        String[] names = new DateFormatSymbols(getResources().getConfiguration().locale).getShortMonths();
+        String[] months = new String[12];
+        System.arraycopy(names, 0, months, 0, 12);
+        month.setDisplayedValues(months);
+        month.setValue(monthIndex + 1);
+        month.setWrapSelectorWheel(false);
+        LinearLayout years = column();
+        years.addView(muted(getString(R.string.sf_year_label), 14));
+        years.addView(year);
+        LinearLayout monthColumn = column();
+        monthColumn.addView(muted(getString(R.string.sf_month_label), 14));
+        monthColumn.addView(month);
+        weight(panel, years);
+        weight(panel, monthColumn);
+        new AlertDialog.Builder(this).setTitle(R.string.sf_choose_month).setView(panel)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface dialog, int which) {
+                        year.clearFocus();
+                        month.clearFocus();
+                        monthYear = year.getValue();
+                        monthIndex = month.getValue()-1;
+                        resetPosition();
+                        showPage(reports);
+                    }
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void refreshResults() {
+        if (results == null) return;
+        try {
+            list = null;
+            results.removeAllViews();
             if (reports) {
-                TextView pending = muted(getString(R.string.sh_reports_pending), 16);
-                pending.setPadding(dp(8), dp(16), dp(8), dp(8));
-                root.addView(pending);
+                showReport(store.report(currentFilter()));
                 return;
             }
-            final List<Transaction> items = store.list();
-            root.addView(summary(new Summary(items)));
-            space(root, 6);
+            final List<Transaction> items = store.list(currentFilter());
+            results.addView(summary(new Summary(items)));
+            space(results, 4);
             if (items.isEmpty()) {
-                TextView empty = muted(getString(R.string.sh_empty), 16);
-                empty.setPadding(dp(8), dp(16), dp(8), dp(8));
-                root.addView(empty);
+                TextView message = muted(getString(R.string.sf_empty), 16);
+                message.setPadding(dp(8), dp(16), dp(8), dp(8));
+                results.addView(message);
                 return;
             }
             list = new ListView(this);
@@ -169,7 +420,7 @@ public class SalesActivity extends LocalizedActivity {
                     } catch (Exception e) { showError(e); }
                 }
             });
-            root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+            results.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
             list.setSelectionFromTop(Math.min(listPosition, items.size()-1), listOffset);
         } catch (Exception e) { showError(e); }
     }
@@ -196,6 +447,121 @@ public class SalesActivity extends LocalizedActivity {
         weight(totals, bold("RMB  " + amount(s.rmb, "RMB"), 18, GREEN));
         panel.addView(totals);
         return panel;
+    }
+
+    private int profitColor(BigInteger value) {
+        return value.signum() < 0 ? RED : GREEN;
+    }
+
+    private String moneyValue(SalesReport.Money m, String currency, int field) {
+        switch (field) {
+            case 0: return amount(m.revenue, currency);
+            case 1: return amount(m.cost, currency);
+            case 2: return amount(m.profit(), currency);
+            default: return m.margin();
+        }
+    }
+
+    private void financialRow(LinearLayout panel, String label, String usd, String rmb,
+            int usdColor, int rmbColor, boolean emphasis) {
+        LinearLayout r = row();
+        r.setPadding(0, dp(5), 0, dp(5));
+        TextView name = emphasis ? bold(label, 14, UiUtils.TEXT_COLOR) : text(label, 14);
+        r.addView(name, new LinearLayout.LayoutParams(0, -2, 1.25f));
+        TextView dollars = emphasis ? bold(usd, 14, usdColor) : text(usd, 14);
+        TextView yuan = emphasis ? bold(rmb, 14, rmbColor) : text(rmb, 14);
+        dollars.setTextColor(usdColor);
+        yuan.setTextColor(rmbColor);
+        dollars.setGravity(Gravity.RIGHT);
+        yuan.setGravity(Gravity.RIGHT);
+        dollars.setPadding(dp(3), 0, 0, 0);
+        yuan.setPadding(dp(3), 0, 0, 0);
+        weight(r, dollars);
+        weight(r, yuan);
+        panel.addView(r);
+    }
+
+    private void rule(LinearLayout parent) {
+        View divider = new View(this);
+        divider.setBackgroundColor(0xffd5dfe8);
+        parent.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+    }
+
+    private LinearLayout financialSummary(SalesReport.Totals totals) {
+        LinearLayout body = column();
+        LinearLayout countsPanel = column();
+        countsPanel.setBackgroundColor(0xffe1e8ef);
+        countsPanel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        LinearLayout counts = row();
+        weight(counts, metric(R.string.sh_transactions, totals.transactions.toString(), UiUtils.TEXT_COLOR));
+        weight(counts, metric(R.string.sr_net_books, totals.books.toString(), UiUtils.TEXT_COLOR));
+        countsPanel.addView(counts);
+        body.addView(countsPanel);
+        LinearLayout panel = section(body, R.string.sr_financial_summary);
+        financialRow(panel, getString(R.string.sr_item), "USD", "RMB",
+                UiUtils.TEXT_COLOR, UiUtils.TEXT_COLOR, true);
+        rule(panel);
+        int[] labels = {R.string.sr_revenue, R.string.sr_cost, R.string.sr_gross_profit, R.string.sr_margin};
+        for (int i = 0; i < labels.length; i++) {
+            if (i == 2) rule(panel);
+            financialRow(panel, getString(labels[i]), moneyValue(totals.usd, "USD", i),
+                    moneyValue(totals.rmb, "RMB", i),
+                    i >= 2 ? profitColor(totals.usd.profit()) : UiUtils.TEXT_COLOR,
+                    i >= 2 ? profitColor(totals.rmb.profit()) : UiUtils.TEXT_COLOR, i == 2);
+        }
+        space(body, 5);
+        body.addView(muted(getString(R.string.sr_event_note), 12));
+        space(body, 8);
+        body.addView(bold(getString(R.string.sr_daily_reports), 16, UiUtils.TEXT_COLOR));
+        space(body, 4);
+        return body;
+    }
+
+    private void showReport(SalesReport report) {
+        final List<SalesReport.Day> days = report.daily();
+        list = new ListView(this);
+        list.setDivider(null);
+        list.setItemsCanFocus(false);
+        list.addHeaderView(financialSummary(report.totals), null, false);
+        if (days.isEmpty()) {
+            TextView empty = muted(getString(R.string.sr_empty), 15);
+            empty.setPadding(dp(8), dp(12), dp(8), dp(12));
+            list.addFooterView(empty, null, false);
+        }
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return days.size(); }
+            @Override public SalesReport.Day getItem(int position) { return days.get(position); }
+            @Override public long getItemId(int position) { return position; }
+            @Override public boolean areAllItemsEnabled() { return false; }
+            @Override public boolean isEnabled(int position) { return false; }
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                SalesReport.Day day = getItem(position);
+                LinearLayout item = convertView instanceof LinearLayout
+                        ? (LinearLayout) convertView : column();
+                item.removeAllViews();
+                LinearLayout card = column();
+                card.setBackgroundColor(WHITE);
+                card.setPadding(dp(10), dp(8), dp(10), dp(8));
+                LinearLayout header = row();
+                weight(header, bold(day.date, 16, UiUtils.TEXT_COLOR));
+                header.addView(muted(getString(R.string.sr_day_books, day.totals.books.toString()), 13));
+                card.addView(header);
+                card.addView(muted(getString(R.string.sr_day_transactions, day.totals.transactions.toString()), 12));
+                space(card, 4);
+                rule(card);
+                LinearLayout profits = row();
+                weight(profits, metric(R.string.sr_usd_profit, amount(day.totals.usd.profit(), "USD"),
+                        profitColor(day.totals.usd.profit())));
+                weight(profits, metric(R.string.sr_rmb_profit, amount(day.totals.rmb.profit(), "RMB"),
+                        profitColor(day.totals.rmb.profit())));
+                card.addView(profits);
+                item.addView(card);
+                space(item, 4);
+                return item;
+            }
+        });
+        results.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+        list.setSelectionFromTop(Math.min(listPosition, list.getCount()-1), listOffset);
     }
 
     private LinearLayout supplier(Transaction t) {
@@ -292,7 +658,7 @@ public class SalesActivity extends LocalizedActivity {
         return panel;
     }
 
-    private void line(LinearLayout panel, int label, String value, boolean emphasize) {
+    private TextView line(LinearLayout panel, int label, String value, boolean emphasize) {
         LinearLayout r = row();
         r.setPadding(0, dp(4), 0, dp(4));
         weight(r, muted(getString(label), 14));
@@ -300,6 +666,7 @@ public class SalesActivity extends LocalizedActivity {
         v.setGravity(Gravity.RIGHT);
         weight(r, v);
         panel.addView(r);
+        return v;
     }
 
     private boolean showDetail(long id) {
@@ -339,6 +706,23 @@ public class SalesActivity extends LocalizedActivity {
                     .multiply(BigInteger.valueOf(t.originalQuantity)), t.currency), false);
             line(original, R.string.sh_adjustments, Long.toString(t.adjustmentCount), false);
         }
+        LinearLayout profit = section(body, R.string.sr_profit_info);
+        BigInteger quantity = BigInteger.valueOf(t.netQuantity);
+        BigInteger originalCost = SalesReport.originalCost(quantity, t.cost);
+        BigInteger convertedCost = SalesReport.convertedCost(quantity, t.cost,
+                t.purchaseCurrency, t.currency, t.rateScaled);
+        BigInteger revenue = BigInteger.valueOf(t.revenue);
+        BigInteger gross = revenue.subtract(convertedCost);
+        line(profit, R.string.sr_original_cost, amount(originalCost, t.purchaseCurrency), false);
+        if (!t.purchaseCurrency.equals(t.currency)) {
+            line(profit, R.string.sr_converted_cost, amount(convertedCost, t.currency), false);
+        }
+        line(profit, R.string.sh_revenue, amount(revenue, t.currency), false);
+        rule(profit);
+        line(profit, R.string.sr_gross_profit, amount(gross, t.currency), true)
+                .setTextColor(profitColor(gross));
+        line(profit, R.string.sr_margin, SalesReport.margin(gross, revenue), false)
+                .setTextColor(revenue.signum() > 0 ? profitColor(gross) : MUTED);
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         return true;
