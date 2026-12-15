@@ -26,7 +26,7 @@ public class SuppliersActivity extends LocalizedActivity {
   a.setTextColor(0xffffffff);a.setTextSize(18);a.setGravity(Gravity.CENTER);
   android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
   bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-  bg.setColor(AVATAR_COLORS[new java.util.Random(id ^ 0x5DEECE66DL).nextInt(AVATAR_COLORS.length)]);
+  bg.setColor(AVATAR_COLORS[(int)((id - 1L) % AVATAR_COLORS.length)]);
   a.setBackground(bg);a.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(36),dp(36));lp.rightMargin=dp(8);a.setLayoutParams(lp);return a;
  }
