@@ -22,7 +22,7 @@ public class BuyBooksActivity extends LocalizedActivity {
     private LinearLayout root, rows;
     private EditText search;
     private TextView count;
-    private String from = "0001-01-01", to = "9999-12-31", query = "";
+    private String query = "";
     private int dp(int x) {
         return UiUtils.dp(this, x);
     }
@@ -91,7 +91,6 @@ public class BuyBooksActivity extends LocalizedActivity {
     }
     private int message(Failure e) {
         switch (e.reason) {
-            case DATE_RANGE:return R.string.p_invalid_dates;
             case SUPPLIER:return R.string.p_supplier_required;
             case TITLE:return R.string.p_title_required;
             case QUANTITY:return R.string.p_qty_invalid;
@@ -120,24 +119,9 @@ public class BuyBooksActivity extends LocalizedActivity {
         search.setHint(R.string.p_search);
         search.setText(query);
         root.addView(search);
-        LinearLayout dates = row();
-        Button start = new Button(this), end = new Button(this);
-        start.setText(from.equals("0001-01-01") ? s(R.string.p_from):from);
-        end.setText(to.equals("9999-12-31") ? s(R.string.p_to):to);
-        weight(dates, start);
-        weight(dates, end);
-        root.addView(dates);
-        start.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                pick(true);
-            }
-        });
-        end.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                pick(false);
-            }
-        });
-        count = text("", 13);
+        count = text("", 18);
+        count.setTextColor(0xff27694f);
+        count.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(count);
         ScrollView scroll = new ScrollView(this);
         rows = column();
@@ -151,23 +135,6 @@ public class BuyBooksActivity extends LocalizedActivity {
         }));
         refresh();
     }
-    private void pick(final boolean start) {
-        Calendar c = Calendar.getInstance();
-        new DatePickerDialog(this, new DatePickerDialog.OnDateSetListener() {
-            public void onDateSet(DatePicker p, int y, int m, int d) {
-                String date = DateUtils.fromDatePicker(y, m, d);
-                try {
-                    dateRange(start ? date:from, start ? to:date);
-                } catch (Failure e) {
-                    error(e);
-                    return;
-                }
-                if (start)from = date;
-                else to = date;
-                showList();
-            }
-        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
-    }
     private TextView avatar(long id, String name) {
         return AvatarHelper.create(this, id, name, 26, 14, 0);
     }
@@ -176,7 +143,7 @@ public class BuyBooksActivity extends LocalizedActivity {
     }
     private void refresh() {
         try {
-            Cursor c = store.list(query, from, to);
+            Cursor c = store.list(query);
             try {
                 rows.removeAllViews();
                 count.setText(getString(R.string.p_count, c.getCount()));

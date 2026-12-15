@@ -38,10 +38,9 @@ public final class PurchaseStore {
                 new String[]{containsPattern(s)});
     }
 
-    public Cursor list(String q, String from, String to) {
-        dateRange(from, to);
-        return db.rawQuery("SELECT purchase_id,title,supplier_name,supplier_id,quantity,unit_price,currency,purchase_date,book_id,net_sold FROM v_stock WHERE status='ACTIVE' AND purchase_date BETWEEN ? AND ? AND (title LIKE ? ESCAPE '!' OR supplier_name LIKE ? ESCAPE '!') ORDER BY purchase_date DESC,supplier_id,purchase_id DESC",
-                new String[]{from, to, containsPattern(q), containsPattern(q)});
+    public Cursor list(String q) {
+        return db.rawQuery("SELECT purchase_id,title,supplier_name,supplier_id,quantity,unit_price,currency,purchase_date,book_id,net_sold FROM v_stock WHERE status='ACTIVE' AND (title LIKE ? ESCAPE '!' OR supplier_name LIKE ? ESCAPE '!') ORDER BY purchase_date DESC,supplier_id,purchase_id DESC",
+                new String[]{containsPattern(q), containsPattern(q)});
     }
 
     private Cursor row(long id) {
