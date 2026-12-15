@@ -1,4 +1,4 @@
-# Library Manager
+# BookLamb
 
 An offline Android application for managing bookshop inventory, suppliers, purchases, sales, and profits.
 

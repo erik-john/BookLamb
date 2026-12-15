@@ -7,23 +7,26 @@
     android:background="#F1F3F5">
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="60dp"
         android:gravity="center_vertical"
         android:paddingLeft="12dp"
-        android:paddingRight="4dp"
+        android:paddingRight="8dp"
         android:background="#263B50">
         <ImageView
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:src="@drawable/ic_book"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/main_avatar"
             android:importantForAccessibility="no"/>
         <TextView
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="8dp"
+            android:layout_marginLeft="10dp"
             android:text="@string/app_name"
             android:textSize="20sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:textColor="#FFFFFF"
             android:textStyle="bold"/>
         <ImageButton
@@ -45,12 +48,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="8dp">
+            android:padding="10dp">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:padding="4dp">
+                android:padding="4dp"
+                android:layout_marginBottom="4dp">
                 <TextView
                     android:layout_width="0dp"
                     android:layout_weight="1"
