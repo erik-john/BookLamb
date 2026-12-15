@@ -17,6 +17,7 @@ import com.library.manager.util.DateUtils;
 import com.library.manager.util.MoneyUtils;
 import com.library.manager.util.UiUtils;
 import java.math.BigInteger;
+import java.math.BigDecimal;
 import java.util.List;
 
 /** Stock list with search and sorting, and sale form for a selected batch. */
@@ -25,6 +26,8 @@ public class OverviewActivity extends LocalizedActivity {
     private LinearLayout root, results;
     private String searchQuery = "";
     private Sort sort = Sort.DATE;
+    private boolean soldTab;
+    private Button remainingTab, soldTabButton;
     private static final int SORT_DATE = 211, SORT_SUPPLIER = 212;
     private Batch selected;
     private Rate displayedRate;
@@ -39,6 +42,7 @@ public class OverviewActivity extends LocalizedActivity {
         try {
             store = new SaleStore(this);
             if (state != null) {
+                soldTab = state.getBoolean("inventory_sold", false);
                 searchQuery = state.getString("inventory_query", "");
                 sort = state.getBoolean("inventory_sort_supplier", false) ? Sort.SUPPLIER : Sort.DATE;
             }
@@ -63,6 +67,7 @@ public class OverviewActivity extends LocalizedActivity {
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("inventory_sold", soldTab);
         state.putString("inventory_query", searchQuery);
         state.putBoolean("inventory_sort_supplier", sort == Sort.SUPPLIER);
         if (selected != null) {
@@ -109,6 +114,14 @@ public class OverviewActivity extends LocalizedActivity {
         selected = null;
         base(R.string.overview);
         space(root, 8);
+
+        LinearLayout tabs = row();
+        remainingTab = tabButton(R.string.inv_tab_remaining, false);
+        soldTabButton = tabButton(R.string.inv_tab_sold, true);
+        weight(tabs, remainingTab);
+        weight(tabs, soldTabButton);
+        root.addView(tabs);
+        updateTabs();
 
         final EditText search = new EditText(this);
         search.setSingleLine(true);
@@ -158,24 +171,71 @@ public class OverviewActivity extends LocalizedActivity {
         root.requestFocus();
     }
 
+    private Button tabButton(int label, final boolean sold) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setMinHeight(dp(48));
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                soldTab = sold;
+                updateTabs();
+                refreshList();
+            }
+        });
+        return button;
+    }
+
+    private void updateTabs() {
+        remainingTab.setBackgroundColor(soldTab ? 0xffdfe5eb : 0xff347bb5);
+        remainingTab.setTextColor(soldTab ? UiUtils.TEXT_COLOR : 0xffffffff);
+        remainingTab.setSelected(!soldTab);
+        soldTabButton.setBackgroundColor(soldTab ? 0xff347bb5 : 0xffdfe5eb);
+        soldTabButton.setTextColor(soldTab ? 0xffffffff : UiUtils.TEXT_COLOR);
+        soldTabButton.setSelected(soldTab);
+    }
+
+    private String amount(BigInteger minor, String currency) {
+        return MoneyUtils.symbol(currency) + new BigDecimal(minor, 2).toPlainString();
+    }
+
     /** Refresh only the result area so typing does not lose focus. */
     private void refreshList() {
         if (selected != null || results == null) return;
         results.removeAllViews();
         try {
-            final List<Batch> items = store.available(searchQuery, sort);
-            BigInteger stock = BigInteger.ZERO;
-            for (Batch b : items) stock = stock.add(BigInteger.valueOf(b.stock));
-            LinearLayout summary = row();
+            final boolean showSold = soldTab;
+            final List<Batch> items = store.overview(searchQuery, sort, showSold);
+            BigInteger count = BigInteger.ZERO, usd = BigInteger.ZERO, rmb = BigInteger.ZERO;
+            for (Batch b : items) {
+                count = count.add(BigInteger.valueOf(showSold ? b.sold : b.stock));
+                if (showSold) {
+                    usd = usd.add(b.revenueUsd());
+                    rmb = rmb.add(b.revenueRmb());
+                } else {
+                    BigInteger value = BigInteger.valueOf(b.cost).multiply(BigInteger.valueOf(b.stock));
+                    if ("USD".equals(b.currency)) usd = usd.add(value);
+                    else rmb = rmb.add(value);
+                }
+            }
+            LinearLayout summary = column();
             summary.setBackgroundColor(0xffe1e8ef);
             summary.setPadding(dp(12), dp(8), dp(12), dp(8));
-            weight(summary, metric(R.string.inv_batches, Integer.toString(items.size())));
-            weight(summary, metric(R.string.inv_remaining, stock.toString()));
+            LinearLayout counts = row();
+            weight(counts, metric(R.string.inv_batches, Integer.toString(items.size())));
+            weight(counts, metric(showSold ? R.string.inv_sold_books : R.string.inv_remaining, count.toString()));
+            summary.addView(counts);
+            space(summary, 4);
+            summary.addView(text(getString(showSold ? R.string.inv_sales_value : R.string.inv_inventory_value), 14));
+            LinearLayout amounts = row();
+            weight(amounts, moneyMetric("USD", amount(usd, "USD")));
+            weight(amounts, moneyMetric("RMB", amount(rmb, "RMB")));
+            summary.addView(amounts);
             results.addView(summary);
             space(results, 6);
             if (items.isEmpty()) {
                 TextView empty = text(getString(searchQuery.trim().length() == 0
-                        ? R.string.inv_empty : R.string.inv_no_matches), 16);
+                        ? (showSold ? R.string.inv_sold_empty : R.string.inv_empty)
+                        : R.string.inv_tab_no_matches), 16);
                 empty.setPadding(dp(8), dp(16), dp(8), dp(8));
                 results.addView(empty);
                 return;
@@ -189,7 +249,7 @@ public class OverviewActivity extends LocalizedActivity {
                 @Override public long getItemId(int p) { return items.get(p).id; }
                 @Override public boolean hasStableIds() { return true; }
                 @Override public View getView(int p, View old, ViewGroup parent) {
-                    return batchRow(items.get(p));
+                    return batchRow(items.get(p), showSold);
                 }
             });
             results.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -207,7 +267,17 @@ public class OverviewActivity extends LocalizedActivity {
         return box;
     }
 
-    private View batchRow(final Batch b) {
+    private LinearLayout moneyMetric(String currency, String value) {
+        LinearLayout box = column();
+        box.addView(text(currency, 13));
+        TextView n = text(value, 17);
+        n.setTextColor(UiUtils.ACCENT_COLOR);
+        n.setTypeface(null, Typeface.BOLD);
+        box.addView(n);
+        return box;
+    }
+
+    private View batchRow(final Batch b, boolean showSold) {
         LinearLayout card = column();
         card.setBackgroundColor(0xffffffff);
         card.setPadding(dp(8), dp(4), dp(8), dp(4));
@@ -223,10 +293,20 @@ public class OverviewActivity extends LocalizedActivity {
         mid.addView(text(MoneyUtils.format(b.cost, b.currency), 14));
         card.addView(mid);
         LinearLayout bottom = row();
-        TextView count = text(getString(R.string.inv_stock, b.stock), 17);
+        TextView count = text(getString(showSold ? R.string.inv_sold_count : R.string.inv_stock, showSold ? b.sold : b.stock), 17);
         count.setTextColor(UiUtils.ACCENT_COLOR);
         count.setTypeface(null, Typeface.BOLD);
         weight(bottom, count);
+        if (showSold) {
+            LinearLayout revenue = column();
+            if (b.revenueUsd().signum() != 0 || b.revenueRmb().signum() == 0)
+                revenue.addView(text(amount(b.revenueUsd(), "USD"), 14));
+            if (b.revenueRmb().signum() != 0)
+                revenue.addView(text(amount(b.revenueRmb(), "RMB"), 14));
+            bottom.addView(revenue);
+            card.addView(bottom);
+            return card;
+        }
         Button sell = new Button(this);
         sell.setText(R.string.inv_sell);
         sell.setContentDescription(getString(R.string.inv_sell_book, b.title, b.supplier));

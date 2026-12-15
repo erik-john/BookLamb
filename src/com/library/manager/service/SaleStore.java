@@ -9,12 +9,14 @@ import com.library.manager.util.DateUtils;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.math.BigInteger;
 
 /** Inventory reads and atomic, batch-specific sale registration. */
 public final class SaleStore {
     private final SQLiteDatabase db;
-    private static final String STOCK = "SELECT purchase_id,book_id,supplier_id,title,"
-            + "supplier_name,purchase_date,unit_price,currency,stock_quantity FROM v_stock";
+    private static final String STOCK = "SELECT v.purchase_id,v.book_id,v.supplier_id,v.title,"
+            + "v.supplier_name,v.purchase_date,v.unit_price,v.currency,v.stock_quantity,v.net_sold";
 
     public enum Reason { STOCK, RATE_REQUIRED, CHANGED, DATE }
     public enum Sort { DATE, SUPPLIER }
@@ -28,7 +30,11 @@ public final class SaleStore {
     }
 
     public static final class Batch {
-        public final long id, bookId, supplierId, cost, stock;
+        public final long id, bookId, supplierId, cost, stock, sold;
+        private BigInteger revenueUsd = BigInteger.ZERO, revenueRmb = BigInteger.ZERO;
+
+        public BigInteger revenueUsd() { return revenueUsd; }
+        public BigInteger revenueRmb() { return revenueRmb; }
         public final String title, supplier, date, currency;
 
         private Batch(Cursor c) {
@@ -41,6 +47,7 @@ public final class SaleStore {
             cost = c.getLong(6);
             currency = c.getString(7);
             stock = c.getLong(8);
+            sold = c.getLong(9);
         }
 
         private boolean samePurchase(Batch b) {
@@ -67,34 +74,54 @@ public final class SaleStore {
 
     /** Literal substring search; compatible with Android 4.2.2 SQLite. */
     public List<Batch> available(String query, Sort sort) {
+        return overview(query, sort, false);
+    }
+
+    /** One row per purchase batch; accumulate monetary amounts exactly in Java. */
+    public List<Batch> overview(String query, Sort sort, boolean soldTab) {
         String term = query == null ? "" : query.trim();
-        String sql = STOCK + " WHERE stock_quantity>0";
+        String sql = soldTab
+                ? STOCK + ",s.currency,s.net_revenue FROM v_stock v JOIN v_sale_summary s"
+                    + " ON s.purchase_id=v.purchase_id WHERE v.net_sold>0"
+                : STOCK + " FROM v_stock v WHERE v.stock_quantity>0";
         String[] args = null;
         if (term.length() > 0) {
             String pattern = "%" + term.replace("!", "!!").replace("%", "!%")
                     .replace("_", "!_") + "%";
-            sql += " AND (title LIKE ? ESCAPE '!' OR supplier_name LIKE ? ESCAPE '!')";
+            sql += " AND (v.title LIKE ? ESCAPE '!' OR v.supplier_name LIKE ? ESCAPE '!')";
             args = new String[]{pattern, pattern};
         }
         // Use fixed SQL fragments, never user input in ORDER BY.
         if (sort == Sort.SUPPLIER) {
-            sql += " ORDER BY supplier_name COLLATE NOCASE ASC,supplier_id ASC,"
-                    + "purchase_date DESC,purchase_id DESC";
+            sql += " ORDER BY v.supplier_name COLLATE NOCASE ASC,v.supplier_id ASC,"
+                    + "v.purchase_date DESC,v.purchase_id DESC";
         } else {
-            sql += " ORDER BY purchase_date DESC,purchase_id DESC";
+            sql += " ORDER BY v.purchase_date DESC,v.purchase_id DESC";
         }
-        ArrayList<Batch> result = new ArrayList<Batch>();
+        LinkedHashMap<Long, Batch> result = new LinkedHashMap<Long, Batch>();
         Cursor c = db.rawQuery(sql, args);
         try {
-            while (c.moveToNext()) result.add(new Batch(c));
+            while (c.moveToNext()) {
+                long id = c.getLong(0);
+                Batch batch = result.get(id);
+                if (batch == null) {
+                    batch = new Batch(c);
+                    result.put(id, batch);
+                }
+                if (soldTab) {
+                    BigInteger amount = BigInteger.valueOf(c.getLong(11));
+                    if ("USD".equals(c.getString(10))) batch.revenueUsd = batch.revenueUsd.add(amount);
+                    else if ("RMB".equals(c.getString(10))) batch.revenueRmb = batch.revenueRmb.add(amount);
+                }
+            }
         } finally {
             c.close();
         }
-        return result;
+        return new ArrayList<Batch>(result.values());
     }
 
     public Batch batch(long id) {
-        Cursor c = db.rawQuery(STOCK + " WHERE purchase_id=?", new String[]{Long.toString(id)});
+        Cursor c = db.rawQuery(STOCK + " FROM v_stock v WHERE v.purchase_id=?", new String[]{Long.toString(id)});
         try {
             return c.moveToFirst() ? new Batch(c) : null;
         } finally {

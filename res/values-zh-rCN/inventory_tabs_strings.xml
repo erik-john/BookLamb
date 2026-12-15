@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inv_tab_remaining">剩余</string>
+    <string name="inv_tab_sold">已售</string>
+    <string name="inv_sold_books">已售图书</string>
+    <string name="inv_inventory_value">库存总金额</string>
+    <string name="inv_sales_value">销售总金额</string>
+    <string name="inv_sold_empty">暂无已售图书。</string>
+    <string name="inv_tab_no_matches">没有匹配的图书。</string>
+    <string name="inv_sold_count">已售：%1$d</string>
+</resources>

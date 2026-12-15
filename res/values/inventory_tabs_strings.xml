@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inv_tab_remaining">Remaining</string>
+    <string name="inv_tab_sold">Sold</string>
+    <string name="inv_sold_books">Sold books</string>
+    <string name="inv_inventory_value">Total inventory value</string>
+    <string name="inv_sales_value">Total sales revenue</string>
+    <string name="inv_sold_empty">No sold books.</string>
+    <string name="inv_tab_no_matches">No matching books.</string>
+    <string name="inv_sold_count">Sold: %1$d</string>
+</resources>
