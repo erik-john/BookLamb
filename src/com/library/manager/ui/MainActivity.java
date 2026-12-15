@@ -2,9 +2,12 @@ package com.library.manager.ui;
 import android.app.Activity; import android.os.Bundle; import android.content.Intent; import android.view.View; import android.widget.TextView; import android.util.Log;
 import com.library.manager.R; import com.library.manager.db.DatabaseHelper;
 public class MainActivity extends Activity {
+ @Override protected void onResume(){super.onResume(); ((TextView)findViewById(R.id.current_date)).setText(new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date()));}
+
  @Override public void onCreate(Bundle state){super.onCreate(state);setContentView(R.layout.activity_main);
  boolean ready=false; try {DatabaseHelper.get(this).getWritableDatabase();ready=true;} catch(Exception e){Log.e("LibraryManager","Database initialization failed",e);}
  ((TextView)findViewById(R.id.db_status)).setText(ready?R.string.db_ready:R.string.db_error);
+ ((TextView)findViewById(R.id.db_status)).setTextColor(android.graphics.Color.parseColor(ready?"#368B69":"#B3261E"));
  bind(R.id.overview,OverviewActivity.class,ready);
  bind(R.id.suppliers,SuppliersActivity.class,ready);
  bind(R.id.buy_books,BuyBooksActivity.class,ready);
