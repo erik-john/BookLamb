@@ -1,0 +1,22 @@
+# Android generated files
+/bin/
+/gen/
+*.class
+*.apk
+*.dex
+
+# Local configuration
+local.properties
+
+# Eclipse workspace
+.metadata/
+
+# Signing files
+*.keystore
+*.jks
+
+# Temporary files
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
