@@ -1,7 +1,7 @@
 package com.library.manager.ui;
 import android.app.Activity; import android.os.Bundle; import android.content.Intent; import android.view.View; import android.widget.TextView; import android.util.Log;
 import com.library.manager.R; import com.library.manager.db.DatabaseHelper;
-public class MainActivity extends Activity {
+public class MainActivity extends LocalizedActivity {
  @Override protected void onResume(){super.onResume(); ((TextView)findViewById(R.id.current_date)).setText(new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date()));}
 
  @Override public void onCreate(Bundle state){super.onCreate(state);setContentView(R.layout.activity_main);
