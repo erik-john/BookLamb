@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="p_invalid_dates">Start date must not be later than end date.</string>
+    <string name="p_title_required">Enter a book title.</string>
+    <string name="p_qty_invalid">Enter a positive whole number for quantity.</string>
+    <string name="p_price_invalid">Enter a valid positive unit price with no more than two decimal places.</string>
+    <string name="p_currency_invalid">Select USD or RMB.</string>
+    <string name="p_amount_overflow">The total purchase amount is too large, including any merged quantity.</string>
+    <string name="p_merge_quantity">The combined purchase quantity exceeds the supported limit.</string>
+    <string name="p_duplicate_correction">An identical purchase batch already exists. Editing cannot merge existing batches.</string>
+    <string name="p_sold_locked">This batch has sales history. Its supplier, title, unit price and currency cannot change.</string>
+    <string name="p_below_sold">Quantity cannot be less than the net quantity already sold.</string>
+    <string name="p_not_editable">Only active purchases made today can be edited.</string>
+    <string name="p_locked_hint">Sales history exists. Only quantity can be changed. Net quantity sold: %1$d.</string>
+</resources>

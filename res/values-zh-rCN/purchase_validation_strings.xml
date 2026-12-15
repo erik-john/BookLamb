@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="p_invalid_dates">开始日期不能晚于结束日期。</string>
+    <string name="p_title_required">请输入书名。</string>
+    <string name="p_qty_invalid">请输入正整数数量。</string>
+    <string name="p_price_invalid">请输入有效的正数单价，最多保留两位小数。</string>
+    <string name="p_currency_invalid">请选择美元或人民币。</string>
+    <string name="p_amount_overflow">采购总金额超出范围（含合并后的数量）。</string>
+    <string name="p_merge_quantity">合并后的采购数量超出支持范围。</string>
+    <string name="p_duplicate_correction">已存在相同的采购批次，编辑时不能合并已有批次。</string>
+    <string name="p_sold_locked">此批次已有销售记录，不能修改供应商、书名、单价及币种。</string>
+    <string name="p_below_sold">数量不能小于已售净数量。</string>
+    <string name="p_not_editable">只能编辑当天有效的采购记录。</string>
+    <string name="p_locked_hint">已有销售记录，仅可修改数量。已售净数量：%1$d。</string>
+</resources>
