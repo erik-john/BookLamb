@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inv_batches">采购批次</string>
+    <string name="inv_remaining">剩余图书数量</string>
+    <string name="inv_empty">暂无库存图书。</string>
+    <string name="inv_stock">库存：%1$d</string>
+    <string name="inv_sell">出售</string>
+    <string name="inv_sell_book">出售来自 %2$s 的 %1$s</string>
+    <string name="inv_new_sale">新增销售</string>
+    <string name="inv_purchase_price">采购单价</string>
+    <string name="inv_available">可用库存：%1$d</string>
+    <string name="inv_sale_qty">销售数量</string>
+    <string name="inv_sale_price">销售单价</string>
+    <string name="inv_rate">汇率：1 美元 = %1$s 人民币</string>
+    <string name="inv_rate_optional">未设置汇率（本次销售无需汇率）。</string>
+    <string name="inv_rate_required">跨币种销售前，请先在设置中配置汇率。</string>
+    <string name="inv_after">销售后剩余库存：%1$d</string>
+    <string name="inv_insufficient">销售数量不能超过可用库存。</string>
+    <string name="inv_sale_date">销售日期：%1$s</string>
+    <string name="inv_save">保存销售</string>
+    <string name="inv_amount_overflow">销售总金额超出范围。</string>
+    <string name="inv_changed">采购信息或汇率已更改，请确认更新后的信息再保存。</string>
+    <string name="inv_date_changed">请检查手机日期，销售日期不能早于采购日期。请确认日期后再保存。</string>
+    <string name="inv_saved">销售已保存。</string>
+    <string name="inv_error">无法读取库存或保存销售。</string>
+</resources>

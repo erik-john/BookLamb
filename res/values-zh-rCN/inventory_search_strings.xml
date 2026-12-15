@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inv_search_hint">搜索书名或供应商</string>
+    <string name="inv_sort_by">排序方式</string>
+    <string name="inv_sort_date">日期</string>
+    <string name="inv_sort_supplier">供应商</string>
+    <string name="inv_no_matches">没有符合条件的库存图书。</string>
+</resources>
