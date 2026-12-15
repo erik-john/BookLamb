@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="p_select_supplier">Select supplier</string>
+<string name="p_add_supplier">Add Supplier</string>
+<string name="p_supplier_name_required">Enter supplier name</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="p_select_supplier">请选择供应商</string>
+<string name="p_add_supplier">新增供应商</string>
+<string name="p_supplier_name_required">请输入供应商名称</string>
+</resources>
