@@ -1,0 +1,12 @@
+<resources>
+<string name="supplier_count">供应商总数：%1$d</string>
+<string name="supplier_add">添加供应商</string>
+<string name="supplier_edit">编辑供应商</string>
+<string name="supplier_delete">删除供应商</string>
+<string name="supplier_name">供应商名称</string>
+<string name="supplier_required">请输入供应商名称。</string>
+<string name="supplier_empty">暂无供应商。</string>
+<string name="supplier_confirm">确定删除 %1$s？</string>
+<string name="supplier_has_stock">该供应商仍有库存，无法删除。</string>
+<string name="supplier_error">供应商操作失败。</string>
+</resources>

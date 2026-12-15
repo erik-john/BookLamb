@@ -17,13 +17,17 @@ public final class R {
         public static final int ic_overview=0x7f020003;
         public static final int ic_sales=0x7f020004;
         public static final int ic_settings=0x7f020005;
-        public static final int ic_suppliers=0x7f020006;
-        public static final int settings_back_circle=0x7f020007;
-        public static final int tile_buy_books=0x7f020008;
-        public static final int tile_overview=0x7f020009;
-        public static final int tile_sales=0x7f02000a;
-        public static final int tile_settings=0x7f02000b;
-        public static final int tile_suppliers=0x7f02000c;
+        public static final int ic_supplier_add=0x7f020006;
+        public static final int ic_supplier_delete=0x7f020007;
+        public static final int ic_supplier_edit=0x7f020008;
+        public static final int ic_suppliers=0x7f020009;
+        public static final int settings_back_circle=0x7f02000a;
+        public static final int supplier_add_circle=0x7f02000b;
+        public static final int tile_buy_books=0x7f02000c;
+        public static final int tile_overview=0x7f02000d;
+        public static final int tile_sales=0x7f02000e;
+        public static final int tile_settings=0x7f02000f;
+        public static final int tile_suppliers=0x7f020010;
     }
     public static final class id {
         public static final int back=0x7f050007;
@@ -40,12 +44,17 @@ public final class R {
         public static final int sales=0x7f050005;
         public static final int settings=0x7f050000;
         public static final int settings_back=0x7f050008;
+        public static final int supplier_add=0x7f050010;
+        public static final int supplier_back=0x7f05000f;
+        public static final int supplier_count=0x7f050011;
+        public static final int supplier_rows=0x7f050012;
         public static final int suppliers=0x7f050003;
     }
     public static final class layout {
         public static final int activity_main=0x7f030000;
         public static final int activity_placeholder=0x7f030001;
         public static final int activity_settings=0x7f030002;
+        public static final int activity_suppliers=0x7f030003;
     }
     public static final class string {
         public static final int app_name=0x7f040000;
@@ -70,6 +79,16 @@ public final class R {
         public static final int save=0x7f040013;
         public static final int settings=0x7f040009;
         public static final int settings_error=0x7f040014;
+        public static final int supplier_add=0x7f040018;
+        public static final int supplier_confirm=0x7f04001e;
+        public static final int supplier_count=0x7f040017;
+        public static final int supplier_delete=0x7f04001a;
+        public static final int supplier_edit=0x7f040019;
+        public static final int supplier_empty=0x7f04001d;
+        public static final int supplier_error=0x7f040020;
+        public static final int supplier_has_stock=0x7f04001f;
+        public static final int supplier_name=0x7f04001b;
+        public static final int supplier_required=0x7f04001c;
         public static final int suppliers=0x7f040006;
     }
 }

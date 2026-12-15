@@ -1,0 +1,12 @@
+<resources>
+<string name="supplier_count">Total suppliers: %1$d</string>
+<string name="supplier_add">Add supplier</string>
+<string name="supplier_edit">Edit supplier</string>
+<string name="supplier_delete">Delete supplier</string>
+<string name="supplier_name">Supplier name</string>
+<string name="supplier_required">Enter a supplier name.</string>
+<string name="supplier_empty">No suppliers registered.</string>
+<string name="supplier_confirm">Delete %1$s?</string>
+<string name="supplier_has_stock">Cannot delete a supplier with remaining stock.</string>
+<string name="supplier_error">Unable to complete supplier operation.</string>
+</resources>
